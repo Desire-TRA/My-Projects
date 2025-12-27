@@ -1,0 +1,896 @@
+createOrReplace
+
+	table dataset_adabi_challenge
+		lineageTag: bf409a99-4b76-4978-9e23-02d0b34e145f
+
+		measure Utilisateurs_Total = SUM('dataset_adabi_challenge'[Nombre_Utilisateurs])
+			formatString: #,0
+			displayFolder: Mesures Analyses clients
+			lineageTag: a4004897-57c4-4f9c-96c6-b6565c0e2914
+
+		measure 'Valeur Total Transactions' = SUM(dataset_adabi_challenge[Valeur_Transactions])
+			formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+			displayFolder: Mesures valeurs transactions
+			lineageTag: bdfa7291-ade0-4e5a-8886-f8d9999952e2
+
+		measure 'Valeur moyenne par transaction' = DIVIDE([Valeur Total Transactions], [Utilisateurs_Total], 0)
+			displayFolder: Mesures valeurs transactions
+			lineageTag: 9eba5927-b11e-47f9-bc22-f3f15abcd063
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure Taux_Penetration_Moyen = AVERAGE('dataset_adabi_challenge'[Taux_Penetration_Fintechs])
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			displayFolder: Mesures Taux
+			lineageTag: 9bcc9ee7-26da-4039-a98b-442c815f61fe
+
+		measure Taux_Penetration_Pondéré = ```
+
+				SUMX(
+				    'dataset_adabi_challenge',
+				    'dataset_adabi_challenge'[Taux_Penetration_Fintechs] * 'dataset_adabi_challenge'[Volume_Transactions]
+				) / [Utilisateurs_Total]
+				```
+			formatString: 0.00\ %;-0.00\ %;0.00\ %
+			displayFolder: Mesures Taux
+			lineageTag: 66be33b3-0d65-4766-a798-e29178d847cd
+
+		measure Score_Popularite_Service = 
+
+				SUMX(
+				    VALUES('dataset_adabi_challenge'[Service_Fintech_Populaire]),
+				    CALCULATE(COUNT('dataset_adabi_challenge'[Service_Fintech_Populaire]))
+				)
+			formatString: 0
+			displayFolder: Mesures Score & Performances
+			lineageTag: e7e18d19-11a8-4cc6-9fdd-caa1f6f0e704
+
+		measure 'Valeur_par_Type Opération' = ```
+
+				CALCULATE(
+				    [Valeur Total Transactions],
+				    FILTER('dataset_adabi_challenge', 'dataset_adabi_challenge'[Type_Operation] = SELECTEDVALUE('dataset_adabi_challenge'[Type_Operation]))
+				)
+				```
+			formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+			displayFolder: Mesures valeurs transactions
+			lineageTag: 25daec76-31f2-459c-a391-663ea77d9c93
+
+		measure 'Taux_Bancarisation YoY Growth' = 
+
+				VAR SalesPriorYear =
+					CALCULATE(
+						SUM(dataset_adabi_challenge[Taux_Bancarisation_Traditionnelle]),
+						PARALLELPERIOD(
+							'Table_Date'[Date],
+							-12,
+							MONTH
+						)
+				)
+				RETURN
+					DIVIDE(
+						(SUM(dataset_adabi_challenge[Taux_Bancarisation_Traditionnelle]) - SalesPriorYear),
+						SalesPriorYear
+				    )
+			formatString: 0.00\ %;-0.00\ %;0.00\ %
+			displayFolder: Mesures Taux
+			lineageTag: 6324501d-b0fc-434c-81b3-692eec767c98
+
+		measure 'Volume_Transaction YoY Growth' = 
+
+				VAR SalesPriorYear =
+					CALCULATE(
+						SUM(dataset_adabi_challenge[Volume_Transactions]),
+						PARALLELPERIOD(
+							'Table_Date'[Date],
+							-12,
+							MONTH
+						)
+				)
+				RETURN
+					DIVIDE(
+						(SUM(dataset_adabi_challenge[Volume_Transactions]) - SalesPriorYear),
+						SalesPriorYear
+				    )
+			formatString: 0.00\ %;-0.00\ %;0.00\ %
+			displayFolder: Mesures volumes transactions
+			lineageTag: 18210583-5e9f-449c-9090-2c8d96b76fac
+
+		measure 'Taux_Penetration YoY Growth' = 
+
+				VAR SalesPriorYear =
+					CALCULATE(
+						SUM(dataset_adabi_challenge[Taux_Penetration_Fintechs]),
+						PARALLELPERIOD(
+							'Table_Date'[Date],
+							-12,
+							MONTH
+						)
+				)
+				RETURN
+					DIVIDE(
+						(SUM(dataset_adabi_challenge[Taux_Penetration_Fintechs]) - SalesPriorYear),
+						SalesPriorYear
+				    )
+			formatString: 0.00\ %;-0.00\ %;0.00\ %
+			displayFolder: Mesures Taux
+			lineageTag: 7735d79f-b70a-441f-b147-c0255185112c
+
+		measure 'Volume Moyen' = DIVIDE(dataset_adabi_challenge[Volume_Transaction YoY Growth], [Utilisateurs_Total], 0)
+			displayFolder: Mesures volumes transactions
+			lineageTag: 4681c4d0-bec1-4acf-bff2-fec62de10e37
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure Taux_Bancarisation_Moyen = AVERAGE(dataset_adabi_challenge[Taux_Bancarisation_Traditionnelle])
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			displayFolder: Mesures Taux
+			lineageTag: 5e0ed4b2-c55a-4cd5-b0dd-e6158c7f2528
+
+		measure Statut_Croissance_Vol = 
+
+				IF([Volume_Transaction YoY Growth] > 7, "Elevé",
+				IF([Volume_Transaction YoY Growth] > 0, "Modéré", "Décline"
+				))
+			displayFolder: statuts
+			lineageTag: c66f9cd1-507b-48b4-a33f-888ec3bccb78
+
+		measure Performance_Pénétration = 
+
+				IF([Taux_Penetration_Moyen] > 0.50, "Excellent!",
+				IF([Taux_Penetration_Moyen] > 0.30, "Bon",
+				IF([Taux_Penetration_Moyen] > 0.10, "Moyen", "Faible")))
+			displayFolder: Mesures Score & Performances
+			lineageTag: de43a989-7cd0-47a3-b3d0-d671251c9d45
+
+		measure Statut_Bancarisation_Pays = 
+
+				IF([Taux_Bancarisation_Moyen] > 0.50, "Leader",
+				IF([Taux_Bancarisation_Moyen] > 0.30, "En coissance", "Emergent"))
+			displayFolder: statuts
+			lineageTag: 98afe503-1171-48e2-95da-c4e032d98e56
+
+		measure Taux_Adoption% = ```
+
+				VAR TotalUsers = [Utilisateurs_Total]
+				VAR ActiveUsers = CALCULATE([Utilisateurs_Total],
+				                            dataset_adabi_challenge[Frein_Adoption] <> "aucun frein")
+				RETURN DIVIDE(ActiveUsers, TotalUsers, 0)
+				```
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			displayFolder: Mesures Taux
+			lineageTag: 4734870a-7bf4-464e-b749-59a4fdfbe137
+
+		measure Statut_Adoption = 
+
+				SWITCH(TRUE(),
+				    [Taux_Adoption%] >= 0.70, "🟢 Excellent (>70%)",
+				    [Taux_Adoption%] >= 0.50, "🟡 Bon (50-70%)",
+				    [Taux_Adoption%] >= 0.30, "🟠 Moyen (30-50%)",
+				    "🔴 Critique (<30%)"
+				)
+			displayFolder: statuts
+			lineageTag: 5468fa41-faa5-41aa-a9ce-689ec7baee79
+
+		measure Rang_Penetration_Pays = 
+
+				RANKX(ALL(dataset_adabi_challenge[Pays]), [Taux_Penetration_Moyen],, DESC, DENSE)
+				& " / " & COUNTROWS(ALL(dataset_adabi_challenge[Pays]))
+				// Format: "3 / 15" pour montrer position sur total
+			displayFolder: Mesures Analyses pays
+			lineageTag: f599d13d-ba2b-4cf9-9d58-85663bd19af1
+
+		measure Valeur_Totale_Format = ```
+
+				VAR Val = [Valeur Total Transactions]
+				RETURN
+				    IF(Val >= 1000000000, FORMAT(Val/1000000000, "0.00") & " Mds €",
+				    IF(Val >= 1000000, FORMAT(Val/1000000, "0.0") & " M€",
+				    FORMAT(Val, "#,##0") & " €"))
+				```
+			displayFolder: Mesures valeurs transactions
+			lineageTag: e577f306-7632-4a91-a368-7c43d13d87a6
+
+		measure 'Valeur_Transaction YoY Growth' = 
+
+				VAR SalesPriorYear =
+					CALCULATE(
+						SUM(dataset_adabi_challenge[Valeur_Transactions]),
+						PARALLELPERIOD(
+							'Table_Date'[Date],
+							-12,
+							MONTH
+						)
+				)
+				RETURN
+					DIVIDE(
+						(SUM(dataset_adabi_challenge[Valeur_Transactions]) - SalesPriorYear),
+						SalesPriorYear
+				    )
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			displayFolder: Mesures valeurs transactions
+			lineageTag: a7e6b532-ba3d-409d-b8f0-99d6b024151b
+
+		measure 'Volume Total Transaction' = SUM(dataset_adabi_challenge[Volume_Transactions])
+			formatString: #,0
+			displayFolder: Mesures volumes transactions
+			lineageTag: aa4744ff-6ffc-4ba2-b4b6-f850088033d3
+
+			annotation PBI_FormatHint = {"isDecimal":true}
+
+		measure Indicateur_Croissance_Valeur = 
+
+				VAR Growth = [Valeur_Transaction YoY Growth]
+				VAR Arrow = IF(Growth > 0, "↗️", IF(Growth < 0, "↘️", "→"))
+				RETURN Arrow & " " & FORMAT(Growth, "+0.00%;-0.00%") & " vs N-1"
+			displayFolder: Indicateurs de croissance
+			lineageTag: 4adc6248-0b28-4f61-ab89-7f249c8f334a
+
+		measure Digital_Maturity_Score = 
+
+				VAR Penetration = [Taux_Penetration_Moyen]
+				VAR Bancarisation = [Taux_Bancarisation_Moyen]
+				VAR Adoption = [Taux_Adoption%]
+				RETURN (Penetration * 0.4 + Bancarisation * 0.3 + Adoption * 0.3) * 100
+				// Score sur 100 : pondération selon importance
+			displayFolder: Mesures Analyses clients
+			lineageTag: 1f67fbad-dcf8-4bfa-b459-97fc4839f821
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure Market_Profile = 
+
+				VAR Maturity = [Digital_Maturity_Score]
+				VAR Growth = [Volume_Transaction YoY Growth]
+				RETURN SWITCH(TRUE(),
+				    Maturity > 70 && Growth > 20, "🚀 Leader en Croissance",
+				    Maturity > 70 && Growth <= 20, "💎 Marché Mature",
+				    Maturity > 40 && Growth > 20, "⚡ Étoile Montante",
+				    Maturity > 40 && Growth <= 20, "📈 En Développement",
+				    Growth > 0.20, "🌱 Pionnier Prometteur",
+				    "⚠️ Marché Dormant"
+				)
+			displayFolder: Mesures Analyses clients
+			lineageTag: 1f014cf0-7457-48ab-92cf-8ac4962ed1a1
+
+		measure Performance_vs_Target = ```
+
+				VAR Target = 15 // Objectif de croissance : 15%
+				VAR Actual = [Valeur_Transaction YoY Growth] * 100
+				VAR Gap = Actual - Target
+				RETURN
+				    IF(Gap >= 0,
+				       "✅ Objectif atteint +" & FORMAT(Gap, "0.0") & " pts",
+				    "⚠️ Écart: " & FORMAT(Gap, "0.0") & " pts"
+				    )
+				```
+			displayFolder: Mesures Score & Performances
+			lineageTag: e89df688-73f5-49b0-a1fd-9d65d703a228
+
+		measure 'Valeur Moyenne par Utilisateur_ARPU' = 
+
+				DIVIDE([Valeur Total Transactions], [Utilisateurs_Total], 0)
+				// Format: "X,XXX € par utilisateur"
+			formatString: #,0.00\ "€";-#,0.00\ "€";#,0.00\ "€"
+			displayFolder: Mesures valeurs transactions
+			lineageTag: d2ce32e9-3333-4d5e-8677-a98b7d64e27e
+
+		measure ARPU_Growth%_YoY = ```
+
+				VAR CurrentARPU = [Valeur Moyenne par Utilisateur_ARPU]
+				VAR PriorARPU = CALCULATE([Valeur Moyenne par Utilisateur_ARPU],
+				                          DATEADD(Table_Date[Date], -1, YEAR))
+				RETURN DIVIDE(CurrentARPU - PriorARPU, PriorARPU, 0)
+				```
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			displayFolder: Mesures Analyses clients
+			lineageTag: 68afbbaf-a442-4add-90c0-cea177008eaa
+
+		measure Top_Revenu_Pays = ```
+
+				CALCULATE(
+				    VALUES(dataset_adabi_challenge[Pays]),
+				    TOPN(1,
+				         SUMMARIZE(dataset_adabi_challenge, dataset_adabi_challenge[Pays], "Revenue", [Valeur Total Transactions]),
+				         [Revenue], DESC)
+				)
+				```
+			displayFolder: Mesures Analyses pays
+			lineageTag: f01419ea-801d-4125-a18c-74969e73be42
+
+		measure Volume_Total_Format = ```
+
+				VAR Vol = [Volume Total Transaction]
+				RETURN
+				    IF(Vol >= 1000000, FORMAT(Vol/1000000, "0.0") & "M",
+				    IF(Vol >= 1000, FORMAT(Vol/1000, "0.0") & "K",
+				    FORMAT(Vol, "#,##0")))
+				```
+			displayFolder: Mesures volumes transactions
+			lineageTag: 02866803-42f4-4ffc-88e2-aa40e4b1c635
+
+		measure Velocity_Score = 
+
+				VAR VolPerUser = DIVIDE([Volume Total Transaction], [Utilisateurs_Total], 0)
+				VAR Benchmark = 10 // Transaction moyenne par utilisateur
+				RETURN DIVIDE(VolPerUser, Benchmark, 0) * 100
+				// Score sur 100 : 100 = moyenne du secteur
+			formatString: 0.0
+			isHidden
+			lineageTag: df03230a-f61c-4e02-a4aa-c5f4b4bca9e3
+
+			changedProperty = IsHidden
+
+		measure Market_Concentration = ```
+
+				VAR TopCountryShare = CALCULATE([Valeur Total Transactions],
+				                                TOPN(1, dataset_adabi_challenge, [Valeur Total Transactions], DESC))
+				VAR TotalMarket = [Valeur Total Transactions]
+				VAR Concentration = DIVIDE(TopCountryShare, TotalMarket, 0) * 100
+				RETURN
+				    IF(Concentration > 50, "⚠️ Très concentré (" & FORMAT(Concentration, "0") & "%)",
+				    IF(Concentration > 30, "🟡 Modérément concentré (" & FORMAT(Concentration, "0") & "%)",
+				    "🟢 Diversifié (" & FORMAT(Concentration, "0") & "%)"))
+				```
+			displayFolder: Mesures Analyses clients
+			lineageTag: bbada9bf-2ec3-407e-89db-235110d2571b
+
+		measure Transaction_Efficiency = 
+
+				DIVIDE([Valeur Total Transactions], [Volume Total Transaction], 0)
+				// Format: "X € par transaction"
+			formatString: 0.0
+			displayFolder: Mesures Analyses clients
+			lineageTag: afba1202-b03c-4e56-8252-f86191cc9afc
+
+		measure Executive_Alert = ```
+
+				VAR NegativeGrowth = [Valeur_Transaction YoY Growth] < 0
+				VAR NegativeARPUGrowthYoY = [ARPU_Growth%_YoY] < 0
+				RETURN
+				    SWITCH(TRUE(),
+				        NegativeGrowth, "🔴 ALERTE: Décroissance revenue ("
+				                       & FORMAT([Valeur_Transaction YoY Growth], "0.0%") & ")",
+				        NegativeARPUGrowthYoY, "🟡 ATTENTION ARPU en baisse par rapport à N-1 ("
+				        & FORMAT([ARPU_Growth%_YoY], "0.0%") & ")",
+				        "✅ Tous les indicateurs dans les normes"
+				    )
+				```
+			displayFolder: Mesures Analyses clients
+			lineageTag: 8295cf60-072a-4bbf-a41a-27db9639f335
+
+		measure 'Potential de croissance' = ```
+
+				VAR Penetration = [Taux_Penetration_Moyen]
+				VAR Bancarisation = [Taux_Bancarisation_Moyen]
+				VAR Gap = (1 - Penetration) * Bancarisation
+				RETURN
+				    SWITCH(TRUE(),
+				        Gap > 0.30, "🚀 Très Élevé",
+				        Gap > 0.15, "⚡ Élevé",
+				        Gap > 0.05, "📊 Modéré",
+				        "💤 Saturé"
+				    )
+				```
+			displayFolder: Mesures Analyses clients
+			lineageTag: 5b15c6b2-1515-4cbe-acd4-6d8aab041763
+
+		measure User_Segment = 
+
+				VAR Users = [Utilisateurs_Total]
+				RETURN SWITCH(TRUE(),
+				    Users >= 10000000, "🏆 Mega Market (>10M)",
+				    Users >= 5000000, "💎 Large Market (5M-10M)",
+				    Users >= 1000000, "📈 Mid Market (1M-5M)",
+				    "🌱 Emerging (<1M)"
+				)
+			displayFolder: Mesures Analyses clients
+			lineageTag: d025182f-4655-4a57-914d-ee6a3d30b6ad
+
+		measure 'Score Performance Regionale' = 
+
+				(
+				    ([Taux_Penetration_Moyen] * 100) * 0.3 +
+				    ([Valeur_Transaction YoY Growth] * 100) * 0.3 +
+				    ([Taux_Adoption%]) * 0.2 +
+				    ([Digital_Maturity_Score]) * 0.2
+				    )
+				    //Score pondéré sur 100
+			displayFolder: Mesures Score & Performances
+			lineageTag: 1efa7316-18e6-4bf1-8c93-2cc75958b9e6
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure 'Overall Health Score' = 
+
+				(
+				    [Taux_Adoption%] * 0.25 +
+				    ([Valeur_Transaction YoY Growth] * 100 + 100) / 2 * 0.25 + //Normalisé 0-100
+				    [Digital_Maturity_Score] * 0.25 +
+				    MIN([Index_Efficacité], 100) * 0.25
+				)
+				//Score composite sur 100
+			displayFolder: Mesures Score & Performances
+			lineageTag: 1a0b6e84-34ce-4f70-9fa5-6dc31a300f97
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure Index_Efficacité = 
+
+				VAR CurrentEFF = [Transaction_Efficiency]
+				VAR IndustryBenchmark = 10 //Euros par transaction
+				RETURN DIVIDE(CurrentEFF,IndustryBenchmark,0) * 100
+				//100 = Moyenne industrie, > 100 Meilleur
+			isHidden
+			lineageTag: 98c267af-e109-48d2-854d-1cd166810b86
+
+			changedProperty = IsHidden
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure 'Priorité Action' = ```
+
+				VAR HealthScore = [Overall Health Score]
+				VAR Growth = [Volume_Transaction YoY Growth]
+				VAR Adoption = [Taux_Adoption%]
+				RETURN
+				    SWITCH(TRUE(),
+				        Adoption < 40, "1️⃣ PRIORITÉ: Booster l'adoption",
+				        Growth < 0, "1️⃣ PRIORITÉ: Relancer la croissance",
+				        HealthScore < 50, "2️⃣ IMPORTANT: Améliorer performance globale",
+				        HealthScore < 70, "3️⃣ OPTIMISER: Passer au niveau supérieur",
+				        "✅ MAINTENIR: Performance excellente"
+				    )
+				```
+			displayFolder: Mesures Analyses clients
+			lineageTag: a0e5995b-193f-43b9-927b-fac4b9874c87
+
+		measure 'Marché(s) à fort potentiel' = 
+
+				CALCULATE(
+				    CONCATENATEX(
+				        FILTER(
+				            ADDCOLUMNS(
+				                VALUES(dataset_adabi_challenge[Pays]),
+				                "Growth", [Volume_Transaction YoY Growth],
+				                "Penetration", [Taux_Penetration_Moyen]
+				            ),
+				            [Growth] > 0.20 && [Penetration] < 0.50
+				        ),
+				        [Pays],  // Utiliser la colonne de la table virtuelle, pas la table physique
+				        ", ",
+				        [Growth], DESC
+				    )
+				)
+			displayFolder: Mesures Analyses clients
+			lineageTag: 33e76d54-fc46-4e35-947e-5b76219af648
+
+		measure 'Titre Dynamique_val' = ```
+
+				"Valeur totale transaction " &
+				IF(
+				    HASONEVALUE('Table_Date'[Date].[Year]),
+				    "année " & VALUES('Table_Date'[Date].[Year]),
+				    "toutes les années"
+				)
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 22c36618-5776-43d5-941c-7bba8e134860
+
+		measure 'Titre Dynamique_ARPU' = ```
+
+				"Revenu Moyen Par Utilisateur(ARPU) " &
+				IF(
+				    HASONEVALUE('Table_Date'[Date].[Year]),
+				    "année " & VALUES('Table_Date'[Date].[Year]),
+				    "toutes les années"
+				)
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 809d70ab-f2d3-4e17-a52d-49f298376b63
+
+		measure Titre_Executive_Alert = ```
+
+				"Executive Alert " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 663b0130-1536-432b-8acc-ac43620c655a
+
+		measure 'Taux Adoption_Growth%_YoY' = ```
+
+				VAR CurrentTauxAdoption = [Taux_Adoption%]
+				VAR PriorTauxAdoption = CALCULATE([Taux_Adoption%],
+				                          DATEADD(Table_Date[Date], -1, YEAR))
+				RETURN DIVIDE(CurrentTauxAdoption - PriorTauxAdoption, PriorTauxAdoption, 0)
+				```
+			displayFolder: Mesures Taux
+			lineageTag: cc962dca-62e3-4e9f-95fa-f83dbd01bc58
+
+			annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+		measure Indicateur_Croissance_ARPU = 
+
+				VAR Growth = [ARPU_Growth%_YoY]
+				VAR Arrow = IF(Growth > 0, "↗️", IF(Growth < 0, "↘️", "→"))
+				RETURN Arrow & " " & FORMAT(Growth, "+0.00%;-0.00%") & " vs N-1"
+			displayFolder: Indicateurs de croissance
+			lineageTag: 385dd9d7-a702-4d87-8920-0cf9a2c25862
+
+		measure Indicateur_Croissance_Taux_Adoption = 
+
+				VAR Growth = [Taux Adoption_Growth%_YoY]
+				VAR Arrow = IF(Growth > 0, "↗️", IF(Growth < 0, "↘️", "→"))
+				RETURN Arrow & " " & FORMAT(Growth, "+0.00%;-0.00%") & " vs N-1"
+			displayFolder: Indicateurs de croissance
+			lineageTag: 98a663e9-1056-408b-b322-168ba4d2e10c
+
+		measure Titre_Taux_Adoption = ```
+
+				"Taux Adoption " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: a02c810e-fc02-4092-9f98-17f0998e8d2b
+
+		measure Titre_Overall_Health_Score = ```
+
+				"Overall Health Score " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 36da20a8-92c3-4a0a-ae19-573209b81cc6
+
+		measure Titre_Score_perf_pays = ```
+
+				"Score Performance par Pays " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: e0fc228f-df54-4a1e-8137-954669a3e96f
+
+		measure Titre_Val&Vol_YoY = ```
+
+				"Valeur vs Volume Transactions YoY " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 1904e969-0eb0-4acc-8d6a-089ae4916c01
+
+		measure Titre_Correlation = ```
+
+				"Maturité Digitale et Performance Transactionnelle par Pays " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: b3c22a6f-6db2-4a91-b02e-033a8f067d3c
+
+		measure Titre_Indicateurs_financiers = ```
+
+				"Performance des indicateurs financiers : bancarisation, pénétration et adoption " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: da11f71f-85cf-4334-ba2d-04d6e98f4e9f
+
+		measure Titre_Top10_Pays = ```
+
+				"Top 10 Pays à Valeurs Transactions élevées " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 51d8d000-4f10-4fed-bdc0-53c01faf7b9f
+
+		measure 'Couleur Pays' = 
+
+				VAR ValeurActuelle = [Valeur Total Transactions]
+				VAR ValeurMAx = MAXX(
+				    ALLSELECTED(dataset_adabi_challenge[Pays]),
+				    [Valeur Total Transactions]
+				)
+				VAR ValeurMin = MINX(
+				    ALLSELECTED(dataset_adabi_challenge[Pays]),
+				    [Valeur Total Transactions]
+				)
+				RETURN
+				SWITCH(
+				    TRUE(),
+				    ValeurActuelle = ValeurMAx, "green",
+				    ValeurActuelle = ValeurMin, "red",
+				    "lightgrey"
+				)
+			displayFolder: Couleurs
+			lineageTag: 34d59d7a-4583-476d-890f-a37d8ad848be
+
+		measure Indicateur_Croissance_Taux_Banc = 
+
+				VAR Growth = [Taux_Bancarisation YoY Growth]
+				VAR Arrow = IF(Growth > 0, "↗️", IF(Growth < 0, "↘️", "→"))
+				RETURN Arrow & " " & FORMAT(Growth, "+0.00%;-0.00%") & " vs N-1"
+			displayFolder: Indicateurs de croissance
+			lineageTag: 2c474a02-b21b-4f91-9dd4-bfb824740a0c
+
+		measure Indicateur_Croissance_Taux_Penet = 
+
+				VAR Growth = [Taux_Penetration YoY Growth]
+				VAR Arrow = IF(Growth > 0, "↗️", IF(Growth < 0, "↘️", "→"))
+				RETURN Arrow & " " & FORMAT(Growth, "+0.00%;-0.00%") & " vs N-1"
+			displayFolder: Indicateurs de croissance
+			lineageTag: 381b4f7b-2896-44f0-a419-2bef212f574a
+
+		measure Titre_Taux_Banc = ```
+
+				"Taux Bancarisation Moyen " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: e55b0a3d-3189-4f9b-9be1-1d814bdd1412
+
+		measure Titre_Taux_Penet = ```
+
+				"Taux de Penetration Moyen " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 54264c49-9299-4c79-9d6c-137ff5e4d241
+
+		measure Titre_Marché_fort_potentiel = ```
+
+				"Marché(s) à fort potentiel " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 81fa250d-4289-4989-9a6a-8edee33ba5c7
+
+		measure 'Couleur Année' = 
+
+				VAR ValeurActuelle = [Valeur Moyenne par Utilisateur_ARPU]
+				VAR ValeurMAx = MAXX(
+				    ALLSELECTED(Table_Date[Date].[Year]),
+				    [Valeur Moyenne par Utilisateur_ARPU]
+				)
+				VAR ValeurMin = MINX(
+				    ALLSELECTED(Table_Date[Date].[Year]),
+				    [Valeur Moyenne par Utilisateur_ARPU]
+				)
+				RETURN
+				SWITCH(
+				    TRUE(),
+				    ValeurActuelle = ValeurMAx, "green",
+				    ValeurActuelle = ValeurMin, "red",
+				    "lightgrey"
+				)
+			displayFolder: Couleurs
+			lineageTag: 7af023e3-90bf-4d1a-9916-cea0ebb29c42
+
+		measure 'Couleur Année_Growth' = 
+
+				VAR ValeurActuelle = [ARPU_Growth%_YoY]
+				VAR ValeurMAx = MAXX(
+				    ALLSELECTED(Table_Date[Date].[Year]),
+				    [ARPU_Growth%_YoY]
+				)
+				VAR ValeurMin = MINX(
+				    ALLSELECTED(Table_Date[Date].[Year]),
+				    [ARPU_Growth%_YoY]
+				)
+				RETURN
+				SWITCH(
+				    TRUE(),
+				    ValeurActuelle = ValeurMAx, "green",
+				    ValeurActuelle = ValeurMin, "red",
+				    "lightgrey"
+				)
+			displayFolder: Couleurs
+			lineageTag: 6ce02382-5ec8-447a-8e94-958470dfb047
+
+		measure Titre_Perf_vs_Target = ```
+
+				"Performance vs Objectif " &
+				IF(HASONEVALUE('Table_Date'[Date].[Year]),
+				   "année " & VALUES('Table_Date'[Date].[Year]),
+				   "toutes les années")
+				```
+			displayFolder: Titres dynamiques
+			lineageTag: 8e136afd-d2ee-43d1-bbf3-4122c28a17af
+
+		column Date1
+			dataType: dateTime
+			isHidden
+			formatString: Long Date
+			lineageTag: 36290145-5c67-4a03-81bc-8d3618012e49
+			summarizeBy: none
+			sourceColumn: Date1
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+			annotation UnderlyingDateTimeDataType = Date
+
+		column Pays
+			dataType: string
+			lineageTag: a1e2c851-5838-4a67-91f9-f722e8cedfba
+			summarizeBy: none
+			sourceColumn: Pays
+
+			annotation SummarizationSetBy = Automatic
+
+		column Tranche_Age
+			dataType: string
+			lineageTag: 8a43c6e5-3e2a-4007-957e-5fe092748298
+			summarizeBy: none
+			sourceColumn: Tranche_Age
+
+			annotation SummarizationSetBy = Automatic
+
+		column Nombre_Utilisateurs
+			dataType: int64
+			isHidden
+			formatString: #,0
+			lineageTag: 52b10182-908a-48c9-8d60-23a1473f339a
+			summarizeBy: sum
+			sourceColumn: Nombre_Utilisateurs
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+		column Volume_Transactions
+			dataType: int64
+			isHidden
+			formatString: #,0
+			lineageTag: 4854d1ec-1dde-49a6-97c9-e55c071e5ab4
+			summarizeBy: sum
+			sourceColumn: Volume_Transactions
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+		column Valeur_Transactions
+			dataType: double
+			isHidden
+			formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+			lineageTag: 92d1d0e7-4b27-4e6b-8409-a832c8315dc8
+			summarizeBy: sum
+			sourceColumn: Valeur_Transactions
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+		column Type_Operation
+			dataType: string
+			lineageTag: ab61ef94-70e4-4162-bad9-ed4893d08486
+			summarizeBy: none
+			sourceColumn: Type_Operation
+
+			annotation SummarizationSetBy = Automatic
+
+		column Taux_Penetration_Fintechs
+			dataType: double
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			lineageTag: e40e44df-ed16-4912-8a60-63f04042e842
+			summarizeBy: none
+			sourceColumn: Taux_Penetration_Fintechs
+
+			annotation SummarizationSetBy = User
+
+		column Service_Fintech_Populaire
+			dataType: string
+			isHidden
+			lineageTag: 4670ee22-760c-471c-9592-7e820313a691
+			summarizeBy: none
+			sourceColumn: Service_Fintech_Populaire
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+		column Taux_Bancarisation_Traditionnelle
+			dataType: double
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			displayFolder: Mesures Taux
+			lineageTag: d8462fa8-6a99-4f61-96a7-30baa078ecd3
+			summarizeBy: none
+			sourceColumn: Taux_Bancarisation_Traditionnelle
+
+			annotation SummarizationSetBy = User
+
+		column Acces_Internet_Smartphone
+			dataType: double
+			formatString: 0.0\ %;-0.0\ %;0.0\ %
+			lineageTag: f90e8e50-f637-47bf-a83b-fb9438c3f425
+			summarizeBy: none
+			sourceColumn: Acces_Internet_Smartphone
+
+			annotation SummarizationSetBy = User
+
+		column Revenu_Moyen
+			dataType: int64
+			isHidden
+			formatString: #,0.00\ "€";-#,0.00\ "€";#,0.00\ "€"
+			lineageTag: 2792ffe6-4677-408b-95ad-5100ab8affd5
+			summarizeBy: sum
+			sourceColumn: Revenu_Moyen
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+		column Frein_Adoption
+			dataType: string
+			isHidden
+			lineageTag: a859f752-7190-410c-80f6-d5027526b3c1
+			summarizeBy: none
+			sourceColumn: Frein_Adoption
+
+			changedProperty = IsHidden
+
+			annotation SummarizationSetBy = Automatic
+
+		partition dataset_adabi_challenge = m
+			mode: import
+			source = 
+					let
+						Source = Excel.Workbook(
+							File.Contents("C:\Users\desir\Desktop\ADABI CHALLENGE\ADABI CHALLENGE DATASET.xlsx"), null, true
+						),
+						dataset_adabi_challenge_Sheet = Source{[Item = "dataset_adabi_challenge", Kind = "Sheet"]}[Data],
+						#"Promoted Headers" = Table.PromoteHeaders(dataset_adabi_challenge_Sheet, [PromoteAllScalars = true]),
+						#"Changed Type" = Table.TransformColumnTypes(
+							#"Promoted Headers",
+							{
+								{"Année", Int64.Type},
+								{"Pays", type text},
+								{"Tranche_Age", type text},
+								{"Nombre_Utilisateurs", Int64.Type},
+								{"Volume_Transactions", Int64.Type},
+								{"Valeur_Transactions", type number},
+								{"Type_Operation", type text},
+								{"Taux_Penetration_Fintechs", Percentage.Type},
+								{"Service_Fintech_Populaire", type text},
+								{"Bancarisation_Traditionnelle", Percentage.Type},
+								{"Acces_Internet_Smartphone", Percentage.Type},
+								{"Revenu_Moyen", Int64.Type},
+								{"Frein_Adoption", type text}
+							}
+						),
+						#"Renamed Columns" = Table.RenameColumns(
+							#"Changed Type", {{"Bancarisation_Traditionnelle", "Taux_Bancarisation_Traditionnelle"}}
+						),
+						#"Changed Type1" = Table.TransformColumnTypes(#"Renamed Columns", {{"Année", type text}}),
+						#"Replaced Value" = Table.ReplaceValue(#"Changed Type1", "2000", "1/1/2000", Replacer.ReplaceText, {"Année"}),
+						#"Replaced Value1" = Table.ReplaceValue(#"Replaced Value", "2001", "1/1/2001", Replacer.ReplaceText, {"Année"}),
+						#"Filled Down" = Table.FillDown(#"Replaced Value1", {"Année"}),
+						#"Changed Type2" = Table.TransformColumnTypes(#"Filled Down", {{"Année", type date}}),
+						#"Renamed Columns1" = Table.RenameColumns(#"Changed Type2", {{"Année", "Date1"}})
+					in
+						#"Renamed Columns1"
+
+		annotation PBI_NavigationStepName = Navigation
+
+		annotation PBI_ResultType = Table
